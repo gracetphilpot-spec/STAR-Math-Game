@@ -1,0 +1,1291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Math Star Review Game</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --sky: #4FC3F7;
+    --sun: #FFD54F;
+    --grass: #81C784;
+    --coral: #FF7043;
+    --purple: #BA68C8;
+    --mint: #4DB6AC;
+    --white: #FFFDF7;
+    --dark: #1A237E;
+    --card: #FFFDF7;
+    --shadow: 0 6px 0 rgba(0,0,0,0.15);
+    --radius: 20px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Nunito', sans-serif;
+    background: linear-gradient(160deg, #E3F2FD 0%, #F3E5F5 50%, #E8F5E9 100%);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ===== STARS BG ===== */
+  .stars {
+    position: fixed; top:0; left:0; width:100%; height:100%;
+    pointer-events:none; z-index:0;
+    overflow:hidden;
+  }
+  .star {
+    position:absolute; border-radius:50%;
+    background: radial-gradient(circle, #fff 0%, rgba(255,255,255,0) 70%);
+    animation: twinkle 3s infinite alternate;
+  }
+
+  @keyframes twinkle { from{opacity:.2} to{opacity:.8} }
+
+  /* ===== SCREENS ===== */
+  .screen {
+    position: relative; z-index:1;
+    display: none;
+    min-height: 100vh;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    padding: 20px;
+  }
+  .screen.active { display: flex; }
+
+  /* ===== WELCOME SCREEN ===== */
+  .welcome-card {
+    background: var(--card);
+    border-radius: 32px;
+    padding: 50px 40px;
+    text-align: center;
+    box-shadow: 0 12px 0 rgba(79,195,247,0.4), 0 20px 40px rgba(0,0,0,0.1);
+    max-width: 480px;
+    width: 100%;
+    border: 4px solid var(--sky);
+    animation: popIn .5s cubic-bezier(.34,1.56,.64,1);
+  }
+
+  @keyframes popIn {
+    from { transform: scale(0.7); opacity:0; }
+    to   { transform: scale(1);   opacity:1; }
+  }
+
+  .game-title {
+    font-family: 'Fredoka One', cursive;
+    font-size: 3rem;
+    color: var(--dark);
+    line-height: 1.1;
+    margin-bottom: 6px;
+  }
+
+  .game-subtitle {
+    font-size: 1.1rem;
+    color: #5C6BC0;
+    margin-bottom: 30px;
+    font-weight: 700;
+  }
+
+  .rocket { font-size: 4rem; margin-bottom: 16px; display: block; animation: hover 2s infinite ease-in-out; }
+  @keyframes hover { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-12px)} }
+
+  .name-label {
+    display: block;
+    font-size: 1.1rem;
+    font-weight: 800;
+    color: var(--dark);
+    margin-bottom: 10px;
+    text-align: left;
+  }
+
+  .name-input {
+    width: 100%;
+    padding: 16px 20px;
+    font-size: 1.3rem;
+    font-family: 'Nunito', sans-serif;
+    font-weight: 700;
+    border: 3px solid #C5CAE9;
+    border-radius: 14px;
+    background: #F8F9FF;
+    color: var(--dark);
+    outline: none;
+    transition: border-color .2s, box-shadow .2s;
+    margin-bottom: 24px;
+  }
+
+  .name-input:focus {
+    border-color: var(--sky);
+    box-shadow: 0 0 0 4px rgba(79,195,247,0.2);
+  }
+
+  .btn {
+    padding: 16px 40px;
+    font-size: 1.25rem;
+    font-family: 'Fredoka One', cursive;
+    border: none;
+    border-radius: 50px;
+    cursor: pointer;
+    transition: transform .15s, box-shadow .15s;
+    letter-spacing: .5px;
+  }
+
+  .btn:active { transform: translateY(3px) !important; box-shadow: none !important; }
+
+  .btn-primary {
+    background: linear-gradient(135deg, #42A5F5, #1976D2);
+    color: white;
+    box-shadow: 0 6px 0 #0D47A1;
+    width: 100%;
+  }
+
+  .btn-primary:hover { transform: translateY(-3px); box-shadow: 0 9px 0 #0D47A1; }
+  .btn-primary:disabled { opacity:.5; cursor:not-allowed; transform:none; box-shadow:0 6px 0 #0D47A1; }
+
+  .topic-chips {
+    display: flex; flex-wrap: wrap; gap: 8px;
+    justify-content: center;
+    margin-bottom: 28px;
+  }
+
+  .chip {
+    background: #EDE7F6;
+    color: #4527A0;
+    padding: 5px 14px;
+    border-radius: 50px;
+    font-size: .85rem;
+    font-weight: 700;
+  }
+
+  /* ===== GAME SCREEN ===== */
+  .game-header {
+    position: fixed; top:0; left:0; right:0; z-index:100;
+    background: rgba(255,253,247,0.95);
+    backdrop-filter: blur(10px);
+    padding: 12px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 3px solid #E3F2FD;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+  }
+
+  .student-name-display {
+    font-family: 'Fredoka One', cursive;
+    font-size: 1.1rem;
+    color: var(--dark);
+  }
+
+  .progress-wrap {
+    flex: 1; margin: 0 20px;
+    background: #E3F2FD;
+    border-radius: 50px;
+    height: 14px;
+    overflow: hidden;
+  }
+
+  .progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, #42A5F5, #AB47BC);
+    border-radius: 50px;
+    transition: width .5s cubic-bezier(.34,1.56,.64,1);
+  }
+
+  .score-display {
+    font-family: 'Fredoka One', cursive;
+    font-size: 1.1rem;
+    color: var(--dark);
+    background: #FFF9C4;
+    padding: 4px 14px;
+    border-radius: 50px;
+    border: 2px solid #FFD54F;
+  }
+
+  /* ===== QUESTION CARD ===== */
+  .question-area {
+    padding-top: 90px;
+    padding-bottom: 40px;
+    width: 100%;
+    max-width: 700px;
+    animation: slideIn .4s ease;
+  }
+
+  @keyframes slideIn {
+    from { opacity:0; transform: translateY(30px); }
+    to   { opacity:1; transform: translateY(0); }
+  }
+
+  .q-category {
+    display: inline-block;
+    padding: 4px 16px;
+    border-radius: 50px;
+    font-size: .8rem;
+    font-weight: 800;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 14px;
+  }
+
+  .q-number {
+    font-size: .95rem;
+    font-weight: 700;
+    color: #78909C;
+    margin-bottom: 6px;
+  }
+
+  .q-card {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 32px;
+    box-shadow: var(--shadow);
+    border: 3px solid transparent;
+    margin-bottom: 20px;
+  }
+
+  .q-text {
+    font-size: 1.4rem;
+    font-weight: 800;
+    color: var(--dark);
+    line-height: 1.4;
+    margin-bottom: 24px;
+  }
+
+  .q-image {
+    font-size: 2.5rem;
+    margin-bottom: 20px;
+    display: block;
+    text-align: center;
+  }
+
+  /* Multiple Choice */
+  .mc-options { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+  .mc-btn {
+    padding: 16px;
+    font-size: 1.1rem;
+    font-family: 'Nunito', sans-serif;
+    font-weight: 700;
+    border: 3px solid #C5CAE9;
+    border-radius: 14px;
+    background: #F8F9FF;
+    color: var(--dark);
+    cursor: pointer;
+    transition: all .2s;
+    text-align: left;
+  }
+
+  .mc-btn:hover:not(:disabled) {
+    border-color: var(--sky);
+    background: #E3F2FD;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 0 rgba(79,195,247,0.3);
+  }
+
+  .mc-btn.correct {
+    border-color: #43A047; background: #E8F5E9; color: #1B5E20;
+  }
+
+  .mc-btn.wrong {
+    border-color: #E53935; background: #FFEBEE; color: #B71C1C;
+  }
+
+  /* True / False */
+  .tf-options { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+  .tf-btn {
+    padding: 24px;
+    font-size: 1.5rem;
+    font-family: 'Fredoka One', cursive;
+    border: 3px solid;
+    border-radius: 18px;
+    cursor: pointer;
+    transition: all .2s;
+  }
+
+  .tf-true  { border-color: #43A047; color: #43A047; background: #F1F8E9; }
+  .tf-false { border-color: #E53935; color: #E53935; background: #FFF3E0; }
+
+  .tf-btn:hover:not(:disabled) { transform: translateY(-3px); box-shadow: 0 6px 0 rgba(0,0,0,0.1); }
+  .tf-btn.correct { background: #E8F5E9; border-color: #2E7D32; }
+  .tf-btn.wrong   { background: #FFEBEE; border-color: #C62828; }
+
+  /* Fill in the blank */
+  .fitb-wrap { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+
+  .fitb-input {
+    padding: 14px 18px;
+    font-size: 1.3rem;
+    font-family: 'Nunito', sans-serif;
+    font-weight: 700;
+    border: 3px solid #C5CAE9;
+    border-radius: 14px;
+    background: #F8F9FF;
+    color: var(--dark);
+    width: 160px;
+    outline: none;
+    transition: border-color .2s;
+  }
+
+  .fitb-input:focus { border-color: var(--sky); }
+
+  .btn-check {
+    padding: 14px 28px;
+    font-size: 1.1rem;
+    font-family: 'Fredoka One', cursive;
+    border: none;
+    border-radius: 50px;
+    background: linear-gradient(135deg, #66BB6A, #388E3C);
+    color: white;
+    cursor: pointer;
+    box-shadow: 0 5px 0 #1B5E20;
+    transition: all .15s;
+  }
+
+  .btn-check:hover { transform: translateY(-2px); box-shadow: 0 7px 0 #1B5E20; }
+
+  /* Drag and Drop / Matching */
+  .match-wrap { display: flex; gap: 24px; }
+
+  .match-col { flex: 1; }
+  .match-col-title { font-size: .85rem; font-weight: 800; color: #78909C; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; }
+
+  .drag-item {
+    padding: 12px 16px;
+    background: #EDE7F6;
+    border: 3px solid #CE93D8;
+    border-radius: 12px;
+    font-weight: 700;
+    font-size: 1rem;
+    cursor: grab;
+    margin-bottom: 8px;
+    transition: all .2s;
+    user-select: none;
+  }
+
+  .drag-item:active { cursor: grabbing; opacity:.7; }
+  .drag-item.dragging { opacity: .5; transform: scale(.95); }
+
+  .drop-zone {
+    padding: 12px 16px;
+    background: #F3E5F5;
+    border: 3px dashed #AB47BC;
+    border-radius: 12px;
+    font-size: 1rem;
+    font-weight: 700;
+    min-height: 52px;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    transition: background .2s;
+    color: #6A1B9A;
+  }
+
+  .drop-zone.drag-over { background: #E1BEE7; border-style: solid; }
+  .drop-zone.filled { background: #EDE7F6; border-style: solid; border-color: #7B1FA2; }
+  .drop-zone.correct-match { background: #E8F5E9; border-color: #43A047; border-style: solid; color: #2E7D32; }
+  .drop-zone.wrong-match   { background: #FFEBEE; border-color: #E53935; border-style: solid; color: #C62828; }
+
+  .match-label {
+    font-size: .85rem; color: #78909C; font-weight: 600; margin-bottom: 4px;
+  }
+
+  /* ===== FEEDBACK ===== */
+  .feedback {
+    padding: 16px 20px;
+    border-radius: 16px;
+    font-size: 1.1rem;
+    font-weight: 800;
+    display: none;
+    margin-top: 16px;
+    animation: popIn .3s ease;
+  }
+
+  .feedback.show { display: block; }
+  .feedback.correct-fb { background: #E8F5E9; color: #2E7D32; border: 3px solid #81C784; }
+  .feedback.wrong-fb   { background: #FFEBEE; color: #C62828; border: 3px solid #EF9A9A; }
+
+  .btn-next {
+    padding: 16px 40px;
+    font-size: 1.2rem;
+    font-family: 'Fredoka One', cursive;
+    border: none;
+    border-radius: 50px;
+    background: linear-gradient(135deg, #AB47BC, #7B1FA2);
+    color: white;
+    cursor: pointer;
+    box-shadow: 0 6px 0 #4A148C;
+    transition: all .15s;
+    display: none;
+    width: 100%;
+    margin-top: 16px;
+  }
+
+  .btn-next.show { display: block; }
+  .btn-next:hover { transform: translateY(-3px); box-shadow: 0 9px 0 #4A148C; }
+
+  /* ===== RESULTS SCREEN ===== */
+  .results-card {
+    background: var(--card);
+    border-radius: 32px;
+    padding: 50px 40px;
+    text-align: center;
+    box-shadow: 0 12px 0 rgba(171,71,188,0.3), 0 20px 40px rgba(0,0,0,0.1);
+    max-width: 560px;
+    width: 100%;
+    border: 4px solid #CE93D8;
+    animation: popIn .5s cubic-bezier(.34,1.56,.64,1);
+  }
+
+  .trophy { font-size: 5rem; display: block; margin-bottom: 10px; animation: hover 2s infinite ease-in-out; }
+
+  .results-title {
+    font-family: 'Fredoka One', cursive;
+    font-size: 2.4rem;
+    color: var(--dark);
+    margin-bottom: 6px;
+  }
+
+  .final-score {
+    font-family: 'Fredoka One', cursive;
+    font-size: 4rem;
+    color: #7B1FA2;
+    line-height: 1;
+    margin: 10px 0;
+  }
+
+  .score-label { font-size: 1rem; color: #78909C; font-weight: 700; margin-bottom: 24px; }
+
+  .topic-breakdown {
+    text-align: left;
+    background: #F3E5F5;
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 28px;
+  }
+
+  .topic-breakdown h3 {
+    font-family: 'Fredoka One', cursive;
+    color: var(--dark);
+    margin-bottom: 14px;
+    font-size: 1.1rem;
+  }
+
+  .topic-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+
+  .topic-name { font-size: .9rem; font-weight: 700; color: var(--dark); width: 160px; flex-shrink:0; }
+
+  .topic-bar-wrap { flex:1; background: #E1BEE7; border-radius: 50px; height: 10px; overflow:hidden; }
+  .topic-bar { height:100%; border-radius:50px; background: linear-gradient(90deg, #42A5F5, #AB47BC); }
+
+  .topic-pct { font-size: .9rem; font-weight: 800; color: #7B1FA2; width: 40px; text-align:right; }
+
+  .btn-print {
+    background: linear-gradient(135deg, #FF7043, #E64A19);
+    color: white;
+    box-shadow: 0 6px 0 #BF360C;
+    margin-bottom: 12px;
+    width: 100%;
+  }
+
+  .btn-print:hover { transform: translateY(-3px); box-shadow: 0 9px 0 #BF360C; }
+
+  .btn-play-again {
+    background: linear-gradient(135deg, #42A5F5, #1976D2);
+    color: white;
+    box-shadow: 0 6px 0 #0D47A1;
+    width: 100%;
+  }
+
+  .btn-play-again:hover { transform: translateY(-3px); box-shadow: 0 9px 0 #0D47A1; }
+
+  /* ===== PRINT REPORT ===== */
+  @media print {
+    body * { visibility: hidden; }
+    #printReport, #printReport * { visibility: visible; }
+    #printReport { position: fixed; top:0; left:0; width:100%; background: white; padding: 30px; font-family: Arial, sans-serif; }
+    .no-print { display: none !important; }
+  }
+
+  #printReport {
+    display: none;
+    position: fixed;
+    top:0; left:0;
+    width: 100%; height: 100%;
+    background: white;
+    z-index: 9999;
+    padding: 40px;
+    overflow-y: auto;
+  }
+
+  #printReport.show { display: block; }
+
+  .report-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    border-bottom: 3px solid #1A237E;
+    padding-bottom: 16px;
+    margin-bottom: 28px;
+  }
+
+  .report-title { font-family: 'Fredoka One', cursive; font-size: 1.8rem; color: #1A237E; }
+  .report-meta { font-size: .9rem; color: #546E7A; margin-top: 4px; }
+
+  .report-score-big {
+    font-family: 'Fredoka One', cursive;
+    font-size: 2.5rem;
+    color: #7B1FA2;
+    text-align: right;
+  }
+
+  .report-section { margin-bottom: 28px; }
+  .report-section h3 { font-size: 1rem; color: #1A237E; border-bottom: 1px solid #C5CAE9; padding-bottom: 6px; margin-bottom: 12px; font-family: 'Fredoka One', cursive; }
+
+  .report-table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+  .report-table th { background: #E8EAF6; padding: 8px 12px; text-align: left; font-weight: 800; }
+  .report-table td { padding: 8px 12px; border-bottom: 1px solid #EEE; }
+  .report-table tr:nth-child(even) td { background: #F8F9FF; }
+
+  .correct-cell { color: #2E7D32; font-weight: 800; }
+  .wrong-cell   { color: #C62828; font-weight: 800; }
+
+  .summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 20px; }
+
+  .summary-box {
+    background: #F3E5F5;
+    border-radius: 12px;
+    padding: 16px;
+    text-align: center;
+  }
+
+  .summary-box .num { font-family: 'Fredoka One', cursive; font-size: 2rem; color: #7B1FA2; }
+  .summary-box .lbl { font-size: .8rem; font-weight: 700; color: #546E7A; }
+
+  .btn-close-report {
+    position: fixed; top: 20px; right: 20px;
+    padding: 10px 20px;
+    font-family: 'Fredoka One', cursive;
+    font-size: 1rem;
+    background: #1A237E;
+    color: white;
+    border: none;
+    border-radius: 50px;
+    cursor: pointer;
+  }
+
+  .topic-report-bar-wrap { background: #E8EAF6; border-radius: 50px; height: 8px; overflow:hidden; display:inline-block; width: 100px; vertical-align: middle; }
+  .topic-report-bar { height: 100%; border-radius: 50px; background: #5C6BC0; }
+
+  .medal { display: inline-block; margin-right: 4px; }
+
+  @media (max-width: 520px) {
+    .mc-options { grid-template-columns: 1fr; }
+    .tf-options { grid-template-columns: 1fr; }
+    .match-wrap { flex-direction: column; }
+    .game-title { font-size: 2.2rem; }
+    .q-text { font-size: 1.2rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Animated stars -->
+<div class="stars" id="stars"></div>
+
+<!-- ========== WELCOME SCREEN ========== -->
+<div class="screen active" id="welcomeScreen">
+  <div class="welcome-card">
+    <span class="rocket">🚀</span>
+    <div class="game-title">Math Star!</div>
+    <div class="game-subtitle">2nd Grade End-of-Year Review</div>
+    <div class="topic-chips">
+      <span class="chip">🔢 Place Value</span>
+      <span class="chip">➕ Addition</span>
+      <span class="chip">➖ Subtraction</span>
+      <span class="chip">📐 Measurement</span>
+      <span class="chip">🔷 Shapes</span>
+      <span class="chip">🍕 Fractions</span>
+      <span class="chip">🕐 Time</span>
+      <span class="chip">💰 Money</span>
+      <span class="chip">📊 Data</span>
+      <span class="chip">✖️ Arrays</span>
+    </div>
+    <label class="name-label" for="studentName">What is your name?</label>
+    <input type="text" id="studentName" class="name-input" placeholder="Type your first name..." maxlength="30" autocomplete="off">
+    <button class="btn btn-primary" id="startBtn" disabled onclick="startGame()">Let's Play! 🌟</button>
+  </div>
+</div>
+
+<!-- ========== GAME SCREEN ========== -->
+<div class="screen" id="gameScreen">
+  <div class="game-header">
+    <div class="student-name-display" id="headerName">⭐ Player</div>
+    <div class="progress-wrap">
+      <div class="progress-bar" id="progressBar" style="width:0%"></div>
+    </div>
+    <div class="score-display">⭐ <span id="scoreDisplay">0</span></div>
+  </div>
+
+  <div class="question-area" id="questionArea"></div>
+</div>
+
+<!-- ========== RESULTS SCREEN ========== -->
+<div class="screen" id="resultsScreen">
+  <div class="results-card">
+    <span class="trophy" id="trophyEmoji">🏆</span>
+    <div class="results-title" id="resultsTitle">Amazing Job!</div>
+    <div class="final-score" id="finalScore">0/25</div>
+    <div class="score-label" id="scoreLabel">Great work, Superstar!</div>
+
+    <div class="topic-breakdown" id="topicBreakdown"></div>
+
+    <button class="btn btn-print" onclick="showReport()">🖨️ Print Teacher Report</button>
+    <button class="btn btn-play-again" onclick="playAgain()">🔄 Play Again</button>
+  </div>
+</div>
+
+<!-- ========== PRINT REPORT ========== -->
+<div id="printReport">
+  <button class="btn-close-report no-print" onclick="closeReport()">✕ Close</button>
+  <div id="reportContent"></div>
+  <div class="no-print" style="margin-top:30px; text-align:center;">
+    <button class="btn btn-print" style="display:inline-block; width:auto;" onclick="window.print()">🖨️ Print This Page</button>
+  </div>
+</div>
+
+<script>
+// ===== STAR BACKGROUND =====
+(function() {
+  const container = document.getElementById('stars');
+  for (let i = 0; i < 30; i++) {
+    const s = document.createElement('div');
+    s.className = 'star';
+    const size = Math.random() * 6 + 2;
+    s.style.cssText = `width:${size}px;height:${size}px;top:${Math.random()*100}%;left:${Math.random()*100}%;animation-delay:${Math.random()*3}s;animation-duration:${2+Math.random()*3}s`;
+    container.appendChild(s);
+  }
+})();
+
+// ===== NAME INPUT =====
+const nameInput = document.getElementById('studentName');
+const startBtn = document.getElementById('startBtn');
+nameInput.addEventListener('input', () => {
+  startBtn.disabled = nameInput.value.trim().length < 2;
+});
+nameInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !startBtn.disabled) startGame();
+});
+
+// ===== QUESTION BANK =====
+const QUESTIONS = [
+  // --- Place Value & Number Sense ---
+  {
+    id:1, type:'mc', topic:'Place Value',
+    text:'What is 249 in expanded form?',
+    options:['200 + 40 + 9','200 + 49','24 + 9','2 + 4 + 9'],
+    answer:0, emoji:'🔢'
+  },
+  {
+    id:2, type:'fitb', topic:'Place Value',
+    text:'What is 10 more than 540?',
+    answer:'550', emoji:'➕'
+  },
+  {
+    id:3, type:'tf', topic:'Place Value',
+    text:'703 in word form is "seven hundred three."',
+    answer:true, emoji:'🔤'
+  },
+  {
+    id:4, type:'mc', topic:'Place Value',
+    text:'Which number is GREATEST?',
+    options:['347','418','437','371'],
+    answer:1, emoji:'🏆'
+  },
+  {
+    id:5, type:'fitb', topic:'Place Value',
+    text:'Round 37 to the nearest ten.',
+    answer:'40', emoji:'🔄'
+  },
+  {
+    id:6, type:'mc', topic:'Place Value',
+    text:'What is 100 less than 624?',
+    options:['524','724','614','534'],
+    answer:0, emoji:'➖'
+  },
+
+  // --- Addition & Subtraction ---
+  {
+    id:7, type:'fitb', topic:'Addition',
+    text:'What is 452 + 339?',
+    answer:'791', emoji:'➕'
+  },
+  {
+    id:8, type:'mc', topic:'Subtraction',
+    text:'What is 65 − 27?',
+    options:['38','42','32','48'],
+    answer:0, emoji:'➖'
+  },
+  {
+    id:9, type:'tf', topic:'Addition',
+    text:'8 + 8 = 16. This is called a "doubles fact."',
+    answer:true, emoji:'🎯'
+  },
+  {
+    id:10, type:'fitb', topic:'Equations',
+    text:'31 + ☐ = 49. What is the missing number?',
+    answer:'18', emoji:'🔲'
+  },
+  {
+    id:11, type:'mc', topic:'Subtraction',
+    text:'Maya has 82 beads. Jade has 46 beads. How many MORE beads does Maya have?',
+    options:['36','46','128','26'],
+    answer:0, emoji:'📿'
+  },
+  {
+    id:12, type:'tf', topic:'Addition',
+    text:'Adding two odd numbers always gives an ODD answer.',
+    answer:false, emoji:'🤔'
+  },
+
+  // --- Arrays & Algebraic Reasoning ---
+  {
+    id:13, type:'mc', topic:'Arrays',
+    text:'There are 3 rows of 5 apples. Which equation matches?',
+    options:['5 + 5 + 5 = 15','3 + 5 = 8','3 × 5 = 15','5 + 3 = 8'],
+    answer:0, emoji:'🍎'
+  },
+  {
+    id:14, type:'tf', topic:'Even & Odd',
+    text:'The number 17 is ODD because it cannot be split into two equal groups.',
+    answer:true, emoji:'👥'
+  },
+  {
+    id:15, type:'match', topic:'Arrays',
+    text:'Match each array description to its repeated addition equation.',
+    pairs:[
+      { left:'2 rows of 4', right:'4 + 4 = 8' },
+      { left:'3 rows of 3', right:'3 + 3 + 3 = 9' },
+      { left:'4 rows of 2', right:'2 + 2 + 2 + 2 = 8' },
+    ],
+    emoji:'🔢'
+  },
+
+  // --- Measurement ---
+  {
+    id:16, type:'mc', topic:'Measurement',
+    text:'A shark is 5 meters long. A dolphin is 3 meters long. How much longer is the shark?',
+    options:['2 meters','8 meters','3 meters','1 meter'],
+    answer:0, emoji:'🦈'
+  },
+  {
+    id:17, type:'tf', topic:'Measurement',
+    text:'You would use a ruler to measure a long hallway.',
+    answer:false, emoji:'📏'
+  },
+  {
+    id:18, type:'fitb', topic:'Perimeter',
+    text:'A square has sides of 2 meters each. What is the perimeter?',
+    answer:'8', emoji:'🔲'
+  },
+  {
+    id:19, type:'mc', topic:'Measurement',
+    text:'Which tool is BEST for measuring a curved distance?',
+    options:['Ruler','Yardstick','Measuring Tape','Meter Stick'],
+    answer:2, emoji:'📐'
+  },
+
+  // --- Geometry & Fractions ---
+  {
+    id:20, type:'mc', topic:'Shapes',
+    text:'How many sides does a hexagon have?',
+    options:['5','6','7','8'],
+    answer:1, emoji:'🔷'
+  },
+  {
+    id:21, type:'tf', topic:'Fractions',
+    text:'When you cut a circle into 4 equal parts, each part is called a "fourth."',
+    answer:true, emoji:'🍕'
+  },
+  {
+    id:22, type:'match', topic:'Shapes',
+    text:'Match each shape to the correct number of sides.',
+    pairs:[
+      { left:'Triangle',  right:'3 sides' },
+      { left:'Pentagon',  right:'5 sides' },
+      { left:'Octagon',   right:'8 sides' },
+    ],
+    emoji:'🔺'
+  },
+
+  // --- Money & Time ---
+  {
+    id:23, type:'mc', topic:'Money',
+    text:'Jamal has one $20 bill, three $5 bills, and two $1 bills. How much money does he have in all?',
+    options:['$37','$27','$42','$32'],
+    answer:0, emoji:'💰'
+  },
+  {
+    id:24, type:'tf', topic:'Time',
+    text:'"Quarter after 3" means the clock shows 3:15.',
+    answer:true, emoji:'🕒'
+  },
+  {
+    id:25, type:'mc', topic:'Data',
+    text:'A bar graph shows Apples got 15 votes and Peaches got 10 votes. How many MORE votes did Apples get?',
+    options:['5','25','10','15'],
+    answer:0, emoji:'📊'
+  }
+];
+
+const TOTAL = QUESTIONS.length;
+const CATEGORY_COLORS = {
+  'Place Value':'#E3F2FD','Addition':'#E8F5E9','Subtraction':'#FFF3E0',
+  'Equations':'#EDE7F6','Arrays':'#FCE4EC','Even & Odd':'#F3E5F5',
+  'Measurement':'#E0F7FA','Perimeter':'#E0F2F1','Shapes':'#FFF8E1',
+  'Fractions':'#FBE9E7','Money':'#F9FBE7','Time':'#E8EAF6','Data':'#F3E5F5'
+};
+const CATEGORY_TEXT = {
+  'Place Value':'#0D47A1','Addition':'#1B5E20','Subtraction':'#E65100',
+  'Equations':'#4A148C','Arrays':'#880E4F','Even & Odd':'#6A1B9A',
+  'Measurement':'#006064','Perimeter':'#004D40','Shapes':'#F57F17',
+  'Fractions':'#BF360C','Money':'#827717','Time':'#1A237E','Data':'#4A148C'
+};
+
+// ===== GOOGLE SHEET CONFIG =====
+const SHEET_URL = 'https://script.google.com/macros/s/AKfycbyZ_3eEmDJt_g-qGLVA4K65LSRqvjV5a3A7-HkWlTNLz0-Pi-T8KkpMF6VnIzXqdGat/exec';
+
+async function sendToSheet() {
+  const pct = Math.round((score / TOTAL) * 100);
+
+  // Build topic summary string
+  const topics = {};
+  answers.forEach(a => {
+    if (!topics[a.topic]) topics[a.topic] = { right:0, total:0 };
+    topics[a.topic].total++;
+    if (a.correct) topics[a.topic].right++;
+  });
+  const topicSummary = Object.entries(topics)
+    .map(([t,v]) => `${t}: ${v.right}/${v.total} (${Math.round((v.right/v.total)*100)}%)`)
+    .join(' | ');
+
+  // Build full breakdown string
+  const fullBreakdown = answers.map((a, i) => {
+    const q = QUESTIONS.find(qq => qq.id === a.qid);
+    const result = a.correct ? 'CORRECT' : 'WRONG';
+    return `Q${i+1} [${a.topic}]: "${q ? q.text.replace(/<[^>]+>/g,'') : ''}" — Student: "${a.studentAnswer}" / Correct: "${a.rightAnswer}" — ${result}`;
+  }).join('\n');
+
+  const payload = {
+    studentName,
+    score,
+    total: TOTAL,
+    percent: pct,
+    topicSummary,
+    fullBreakdown
+  };
+
+  try {
+    await fetch(SHEET_URL, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    console.log('Results sent to Google Sheet successfully.');
+  } catch (err) {
+    console.warn('Could not send to Google Sheet:', err);
+  }
+}
+
+// ===== GAME STATE =====
+let studentName = '';
+let currentQ = 0;
+let score = 0;
+let answers = []; // {qid, topic, correct, studentAnswer, rightAnswer}
+let answered = false;
+let draggedItem = null;
+
+// ===== START =====
+function startGame() {
+  studentName = document.getElementById('studentName').value.trim();
+  if (!studentName) return;
+  document.getElementById('headerName').textContent = '⭐ ' + studentName;
+  document.getElementById('welcomeScreen').classList.remove('active');
+  document.getElementById('gameScreen').classList.add('active');
+  currentQ = 0; score = 0; answers = [];
+  renderQuestion();
+}
+
+// ===== RENDER QUESTION =====
+function renderQuestion() {
+  answered = false;
+  const q = QUESTIONS[currentQ];
+  const pct = (currentQ / TOTAL) * 100;
+  document.getElementById('progressBar').style.width = pct + '%';
+  document.getElementById('scoreDisplay').textContent = score;
+
+  const bg = CATEGORY_COLORS[q.topic] || '#F3E5F5';
+  const tc = CATEGORY_TEXT[q.topic]  || '#4A148C';
+
+  let html = `
+    <div class="q-number">Question ${currentQ+1} of ${TOTAL}</div>
+    <div class="q-card" id="qCard">
+      <span class="q-category" style="background:${bg};color:${tc}">${q.emoji} ${q.topic}</span>
+      <div class="q-text">${q.text}</div>
+  `;
+
+  if (q.type === 'mc') {
+    html += `<div class="mc-options">` +
+      q.options.map((opt, i) => `<button class="mc-btn" onclick="submitMC(${i})">${opt}</button>`).join('') +
+    `</div>`;
+  } else if (q.type === 'tf') {
+    html += `<div class="tf-options">
+      <button class="tf-btn tf-true"  onclick="submitTF(true)">✅ TRUE</button>
+      <button class="tf-btn tf-false" onclick="submitTF(false)">❌ FALSE</button>
+    </div>`;
+  } else if (q.type === 'fitb') {
+    html += `<div class="fitb-wrap">
+      <input type="text" class="fitb-input" id="fitbInput" placeholder="Your answer..." autocomplete="off">
+      <button class="btn-check" onclick="submitFITB()">Check ✓</button>
+    </div>`;
+  } else if (q.type === 'match') {
+    html += buildMatchHTML(q);
+  }
+
+  html += `
+    <div class="feedback" id="feedback"></div>
+    <button class="btn-next" id="btnNext" onclick="nextQuestion()">Next Question →</button>
+    </div>
+  `;
+
+  const area = document.getElementById('questionArea');
+  area.innerHTML = html;
+  area.style.animation = 'none';
+  requestAnimationFrame(() => { area.style.animation = ''; });
+
+  // Attach drag events after render
+  if (q.type === 'match') attachDragEvents();
+
+  // FITB: allow Enter key
+  const fi = document.getElementById('fitbInput');
+  if (fi) fi.addEventListener('keydown', e => { if (e.key === 'Enter') submitFITB(); });
+}
+
+// ===== MC =====
+function submitMC(idx) {
+  if (answered) return;
+  answered = true;
+  const q = QUESTIONS[currentQ];
+  const btns = document.querySelectorAll('.mc-btn');
+  btns.forEach(b => b.disabled = true);
+  const correct = idx === q.answer;
+  btns[idx].classList.add(correct ? 'correct' : 'wrong');
+  if (!correct) btns[q.answer].classList.add('correct');
+  recordAnswer(correct, q.options[idx], q.options[q.answer]);
+  showFeedback(correct, q.options[q.answer]);
+}
+
+// ===== TF =====
+function submitTF(val) {
+  if (answered) return;
+  answered = true;
+  const q = QUESTIONS[currentQ];
+  const btns = document.querySelectorAll('.tf-btn');
+  btns.forEach(b => b.disabled = true);
+  const correct = val === q.answer;
+  const idx = val ? 0 : 1;
+  btns[idx].classList.add(correct ? 'correct' : 'wrong');
+  if (!correct) btns[q.answer ? 0 : 1].classList.add('correct');
+  recordAnswer(correct, val ? 'True' : 'False', q.answer ? 'True' : 'False');
+  showFeedback(correct, q.answer ? 'True' : 'False');
+}
+
+// ===== FITB =====
+function submitFITB() {
+  if (answered) return;
+  const inp = document.getElementById('fitbInput');
+  if (!inp || !inp.value.trim()) return;
+  answered = true;
+  const q = QUESTIONS[currentQ];
+  const userVal = inp.value.trim();
+  const correct = userVal === q.answer || userVal.replace(/\s/g,'') === q.answer.replace(/\s/g,'');
+  inp.disabled = true;
+  inp.style.borderColor = correct ? '#43A047' : '#E53935';
+  inp.style.background   = correct ? '#E8F5E9' : '#FFEBEE';
+  document.querySelector('.btn-check').disabled = true;
+  recordAnswer(correct, userVal, q.answer);
+  showFeedback(correct, q.answer);
+}
+
+// ===== MATCHING =====
+function buildMatchHTML(q) {
+  const shuffled = [...q.pairs].sort(() => Math.random() - .5);
+  let leftHTML  = shuffled.map((p, i) =>
+    `<div class="drag-item" draggable="true" id="drag_${i}" data-value="${p.right}">${p.left}</div>`
+  ).join('');
+
+  // shuffle right side differently
+  const rights = q.pairs.map(p => p.right).sort(() => Math.random() - .5);
+  let rightHTML = rights.map((r, i) =>
+    `<div class="match-label">Match ${i+1}</div>
+     <div class="drop-zone" id="drop_${i}" data-target="${r}">Drop here...</div>`
+  ).join('');
+
+  return `
+    <div class="match-wrap">
+      <div class="match-col">
+        <div class="match-col-title">Drag these</div>
+        <div id="dragSource">${leftHTML}</div>
+      </div>
+      <div class="match-col">
+        <div class="match-col-title">Drop here</div>
+        <div id="dropTarget">${rightHTML}</div>
+      </div>
+    </div>
+    <button class="btn-check" id="matchCheckBtn" onclick="submitMatch()" style="margin-top:16px;">Check Matches ✓</button>
+  `;
+}
+
+function attachDragEvents() {
+  document.querySelectorAll('.drag-item').forEach(el => {
+    el.addEventListener('dragstart', e => {
+      draggedItem = el;
+      el.classList.add('dragging');
+      e.dataTransfer.setData('text/plain', el.dataset.value);
+    });
+    el.addEventListener('dragend', () => el.classList.remove('dragging'));
+  });
+
+  document.querySelectorAll('.drop-zone').forEach(zone => {
+    zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag-over'); });
+    zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+    zone.addEventListener('drop', e => {
+      e.preventDefault();
+      zone.classList.remove('drag-over');
+      zone.textContent = draggedItem.textContent;
+      zone.dataset.placed = draggedItem.dataset.value;
+      zone.classList.add('filled');
+    });
+  });
+}
+
+function submitMatch() {
+  if (answered) return;
+  const zones = document.querySelectorAll('.drop-zone');
+  let allFilled = true;
+  zones.forEach(z => { if (!z.dataset.placed) allFilled = false; });
+  if (!allFilled) { showFeedback(false, 'Please fill all boxes first!'); return; }
+  answered = true;
+
+  let numCorrect = 0;
+  zones.forEach(z => {
+    const ok = z.dataset.placed === z.dataset.target;
+    z.classList.add(ok ? 'correct-match' : 'wrong-match');
+    if (ok) numCorrect++;
+  });
+  document.getElementById('matchCheckBtn').disabled = true;
+  document.querySelectorAll('.drag-item').forEach(d => d.setAttribute('draggable','false'));
+
+  const allRight = numCorrect === zones.length;
+  if (allRight) score++;
+  answers.push({ qid: QUESTIONS[currentQ].id, topic: QUESTIONS[currentQ].topic, correct: allRight, studentAnswer: `${numCorrect}/${zones.length} correct`, rightAnswer: 'All matched' });
+  document.getElementById('scoreDisplay').textContent = score;
+  showFeedback(allRight, `${numCorrect} out of ${zones.length} matched correctly!`);
+}
+
+// ===== HELPERS =====
+function recordAnswer(correct, userAns, rightAns) {
+  if (correct) score++;
+  answers.push({ qid: QUESTIONS[currentQ].id, topic: QUESTIONS[currentQ].topic, correct, studentAnswer: userAns, rightAnswer: rightAns });
+  document.getElementById('scoreDisplay').textContent = score;
+}
+
+function showFeedback(correct, rightAnswer) {
+  const fb = document.getElementById('feedback');
+  const next = document.getElementById('btnNext');
+  fb.className = 'feedback show ' + (correct ? 'correct-fb' : 'wrong-fb');
+  fb.textContent = correct
+    ? ['🌟 Correct! Great job!','✅ That\'s right! You\'re a math star!','🎉 Excellent! Keep it up!','⭐ Perfect! Well done!'][Math.floor(Math.random()*4)]
+    : `Not quite. The correct answer is: ${rightAnswer}`;
+  next.classList.add('show');
+  next.textContent = currentQ < TOTAL - 1 ? 'Next Question →' : 'See My Results! 🏆';
+}
+
+function nextQuestion() {
+  currentQ++;
+  if (currentQ >= TOTAL) showResults();
+  else renderQuestion();
+}
+
+// ===== RESULTS =====
+function showResults() {
+  document.getElementById('gameScreen').classList.remove('active');
+  document.getElementById('resultsScreen').classList.add('active');
+  sendToSheet(); // auto-submit to Google Sheet
+
+  const pct = Math.round((score / TOTAL) * 100);
+  document.getElementById('finalScore').textContent = score + '/' + TOTAL;
+
+  let title, trophy, label;
+  if      (pct >= 90) { title='Amazing Job!'; trophy='🏆'; label='You are a Math Star, '+studentName+'!'; }
+  else if (pct >= 75) { title='Great Work!';  trophy='🥇'; label='Keep shining, '+studentName+'!'; }
+  else if (pct >= 60) { title='Good Effort!'; trophy='🥈'; label='Keep practicing, '+studentName+'!'; }
+  else                { title='Keep Trying!'; trophy='💪'; label='You can do it, '+studentName+'!'; }
+
+  document.getElementById('resultsTitle').textContent  = title;
+  document.getElementById('trophyEmoji').textContent   = trophy;
+  document.getElementById('scoreLabel').textContent    = label;
+
+  // Topic breakdown
+  const topics = {};
+  answers.forEach(a => {
+    if (!topics[a.topic]) topics[a.topic] = { right:0, total:0 };
+    topics[a.topic].total++;
+    if (a.correct) topics[a.topic].right++;
+  });
+
+  let breakdown = '<div class="topic-breakdown"><h3>📊 Results by Topic</h3>';
+  Object.entries(topics).forEach(([t,v]) => {
+    const tp = Math.round((v.right/v.total)*100);
+    breakdown += `<div class="topic-row">
+      <div class="topic-name">${t}</div>
+      <div class="topic-bar-wrap"><div class="topic-bar" style="width:${tp}%"></div></div>
+      <div class="topic-pct">${tp}%</div>
+    </div>`;
+  });
+  breakdown += '</div>';
+  document.getElementById('topicBreakdown').innerHTML = breakdown;
+}
+
+// ===== PRINT REPORT =====
+function showReport() {
+  const pct = Math.round((score / TOTAL) * 100);
+  const now = new Date();
+  const dateStr = now.toLocaleDateString('en-US', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+  const timeStr = now.toLocaleTimeString('en-US', { hour:'2-digit', minute:'2-digit' });
+
+  // Build topic summary
+  const topics = {};
+  answers.forEach(a => {
+    if (!topics[a.topic]) topics[a.topic] = { right:0, total:0 };
+    topics[a.topic].total++;
+    if (a.correct) topics[a.topic].right++;
+  });
+
+  let medal = pct >= 90 ? '🏆' : pct >= 75 ? '🥇' : pct >= 60 ? '🥈' : '💪';
+
+  let topicRows = Object.entries(topics).map(([t,v]) => {
+    const tp = Math.round((v.right/v.total)*100);
+    const barW = tp;
+    return `<tr>
+      <td>${t}</td>
+      <td style="text-align:center">${v.right} / ${v.total}</td>
+      <td style="text-align:center">${tp}%</td>
+      <td><div class="topic-report-bar-wrap"><div class="topic-report-bar" style="width:${barW}%"></div></div></td>
+      <td style="text-align:center">${tp >= 75 ? '✅' : tp >= 50 ? '⚠️' : '❌'}</td>
+    </tr>`;
+  }).join('');
+
+  let qRows = answers.map((a, i) => {
+    const q = QUESTIONS.find(qq => qq.id === a.qid);
+    return `<tr>
+      <td>${i+1}</td>
+      <td>${a.topic}</td>
+      <td>${q ? q.text.replace(/<[^>]+>/g,'') : ''}</td>
+      <td>${a.studentAnswer}</td>
+      <td>${a.rightAnswer}</td>
+      <td class="${a.correct ? 'correct-cell' : 'wrong-cell'}">${a.correct ? '✅' : '❌'}</td>
+    </tr>`;
+  }).join('');
+
+  const html = `
+    <div class="report-header">
+      <div>
+        <div class="report-title">📋 Math Star Review — Teacher Report</div>
+        <div class="report-meta">Student: <strong>${studentName}</strong></div>
+        <div class="report-meta">Date: ${dateStr} at ${timeStr}</div>
+        <div class="report-meta">Game: 2nd Grade End-of-Year Math Review</div>
+      </div>
+      <div>
+        <div class="report-score-big">${medal} ${score}/${TOTAL}</div>
+        <div style="text-align:right;font-size:.9rem;color:#546E7A;font-weight:700;">${pct}%</div>
+      </div>
+    </div>
+
+    <div class="summary-grid">
+      <div class="summary-box">
+        <div class="num">${score}</div>
+        <div class="lbl">Correct</div>
+      </div>
+      <div class="summary-box">
+        <div class="num">${TOTAL - score}</div>
+        <div class="lbl">Incorrect</div>
+      </div>
+      <div class="summary-box">
+        <div class="num">${pct}%</div>
+        <div class="lbl">Score</div>
+      </div>
+    </div>
+
+    <div class="report-section">
+      <h3>📊 Performance by Topic</h3>
+      <table class="report-table">
+        <thead>
+          <tr>
+            <th>Topic</th>
+            <th>Score</th>
+            <th>%</th>
+            <th>Visual</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>${topicRows}</tbody>
+      </table>
+    </div>
+
+    <div class="report-section">
+      <h3>🔍 Question-by-Question Review</h3>
+      <table class="report-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Topic</th>
+            <th>Question</th>
+            <th>Student Answer</th>
+            <th>Correct Answer</th>
+            <th>Result</th>
+          </tr>
+        </thead>
+        <tbody>${qRows}</tbody>
+      </table>
+    </div>
+
+    <div style="margin-top:30px;padding:16px;background:#E8F5E9;border-radius:12px;font-size:.85rem;">
+      <strong>✅ = Mastered (≥75%) &nbsp;|&nbsp; ⚠️ = Needs Practice (50–74%) &nbsp;|&nbsp; ❌ = Needs Reteaching (&lt;50%)</strong>
+    </div>
+  `;
+
+  document.getElementById('reportContent').innerHTML = html;
+  document.getElementById('printReport').classList.add('show');
+}
+
+function closeReport() {
+  document.getElementById('printReport').classList.remove('show');
+}
+
+// ===== PLAY AGAIN =====
+function playAgain() {
+  document.getElementById('resultsScreen').classList.remove('active');
+  document.getElementById('welcomeScreen').classList.add('active');
+  document.getElementById('studentName').value = '';
+  startBtn.disabled = true;
+}
+</script>
+</body>
+</html>
